@@ -59,8 +59,8 @@ textarea{width:100%;min-height:76px;background:var(--card);border:1px solid var(
 .layer .nm span{overflow:hidden;text-overflow:ellipsis}
 .layer canvas{width:36px;height:36px;border-radius:6px;background:#666;flex:none}
 .off{opacity:.4}
-#modal{position:fixed;top:0;left:0;right:0;height:var(--vh);background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:5}
-.sheet{background:var(--bar);width:100%;max-width:560px;max-height:calc(var(--vh) - env(safe-area-inset-top) - 16px);overflow-y:auto;border-radius:18px 18px 0 0;padding:16px calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+#modal{position:fixed;top:0;left:0;right:0;height:var(--vh);background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:5;cursor:pointer}
+.sheet{cursor:auto;background:var(--bar);width:100%;max-width:560px;max-height:calc(var(--vh) - env(safe-area-inset-top) - 16px);overflow-y:auto;border-radius:18px 18px 0 0;padding:16px calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 .sheet>*+*{margin-top:12px}
 .sheet h2{font-size:20px;margin:0;text-wrap:balance}.sheet h3{font-size:15px;margin:18px 0 0}
 .sheet .head{display:flex;justify-content:space-between;align-items:center}
@@ -78,8 +78,8 @@ textarea{width:100%;min-height:76px;background:var(--card);border:1px solid var(
 #toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:#f2f2f0;color:#111;border-radius:10px;padding:10px 14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;width:max-content;max-width:88vw}
 #toast.show{opacity:1}
 @media(min-width:700px){
- #app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 340px;grid-template-areas:"top top" "stage panel" "tools tools"}
- #panel{max-height:none;border-top:0;border-left:1px solid var(--line)}
+ #app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;grid-template-areas:"top top" "stage panel" "tools tools"}
+ #panel{width:340px;max-height:none;border-top:0;border-left:1px solid var(--line)}
  #tools{justify-content:center}#tools button{max-width:88px}
  #modal{align-items:center}.sheet{border-radius:18px}
 }
