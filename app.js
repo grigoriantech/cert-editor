@@ -309,8 +309,8 @@ const btn=(a,t,c='',arg='')=>`<button data-a="${a}" data-v="${esc(arg)}" class="
 const seg=(a,v,o)=>`<div class="seg">${o.map(([k,t,al])=>`<button data-a="${a}" data-v="${k}" class="${v===k?'on':''}" ${al?`aria-label="${al}"`:''}>${t}</button>`).join('')}</div>`;
 const sl=(k,t,v,a,b,s=1)=>`<label class="sl"><span>${t}</span><input type="range" data-s="${k}" min="${a}" max="${b}" step="${s}" value="${v}"><input type="number" inputmode="decimal" data-s="${k}" step="${s}" value="${+(+v).toFixed(2)}" aria-label="${t}"></label>`;
 let recent=[];try{recent=JSON.parse(localStorage.recent||'[]').filter(c=>/^#[0-9a-f]{6}$/.test(c))}catch(x){}
-function remember(c){c=c.toLowerCase();if(SW.includes(c))return;recent=[c,...recent.filter(x=>x!==c)].slice(0,10);try{localStorage.recent=JSON.stringify(recent)}catch(x){}}
-const colors=(k,t,v)=>`<div class="scroll">${t?`<span class="lbl">${t}</span>`:''}<label class="pick"><input type="color" data-c="${k}" value="${v}" aria-label="${t||'Цвет'}"></label><button class="pip ${drop&&drop.k===k?'on':''}" data-a="drop" data-v="${k}" aria-label="Пипетка">${ic('drop')}</button>${[...recent,...SW].map(c=>`<button class="sw ${c===v?'on':''}" style="background:${c}" data-a="sw" data-k="${k}" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`;
+function remember(c){c=c.toLowerCase();if(SW.includes(c))return;recent=[c,...recent.filter(x=>x!==c)].slice(0,24);try{localStorage.recent=JSON.stringify(recent)}catch(x){}}
+const colors=(k,t,v)=>`<div class="scroll">${t?`<span class="lbl">${t}</span>`:''}<label class="pick"><input type="color" data-c="${k}" value="${v}" aria-label="${t||'Цвет'}"></label><button class="pip ${drop&&drop.k===k?'on':''}" data-a="drop" data-v="${k}" aria-label="Пипетка">${ic('drop')}</button><button class="pip code" data-a="code" data-v="${k}" aria-label="Цвет по коду RGB или CMYK">Код</button>${[...recent,...SW].map(c=>`<button class="sw ${c===v?'on':''}" style="background:${c}" data-a="sw" data-k="${k}" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`;
 const fitSize=l=>Math.round(Math.abs(l.sx)*100);
 const common=l=>`<div class="scroll">${btn('dup','Копия')}${btn('center','По центру')}${l.type==='img'?btn('fitin','Вписать')+btn('cover','На весь холст')+btn('flip','Отразить'):''}${btn('lup','Выше')}${btn('ldn','Ниже')}${btn('lock',l.lock?'Открепить':'Закрепить')}${btn('del','Удалить')}</div>`;
 const nameOf=l=>l.type==='text'?(l.text.replace(/\s+/g,' ').trim()||'Пустой текст'):l.name;
@@ -355,6 +355,7 @@ Object.assign(acts,{
  font(v){cur().font=set.font=v;done()},async upfont(){addFonts(await pick('',true))},
  async delfont(){const f=fonts.find(x=>x.fam===cur().font);if(!f||!confirm(`Удалить шрифт «${f.name}»? Тексты с ним переключатся на Georgia.`))return;fonts=fonts.filter(x=>x!==f);await db.del('fonts',f.id);for(const l of doc.layers)if(l.font===f.fam)l.font='Georgia';set.font='Georgia';done()},
  kase(v){cur().kase=v;done()},align(v){cur().align=v;done()},tog(v){const l=cur();l[v]=!l[v];done()},
+ code(v){endDrop();codeSheet(v)},
  drop(v){if(drop&&drop.k===v)endDrop();else{endDrop();startDrop(v)}panel()},
  sw(v,e){if(drop)endDrop();setC(e.dataset.k,v);done()},bgkind(v){doc.bg.kind=v;done()},async bgphoto(){const f=await pick('image/*');if(f[0])bgPhoto(f[0])},bgdel(){doc.layers=doc.layers.filter(l=>!l.isBg);done()},
  preset(v){const f=fxTarget().fx;f.preset=+v;f.amount=100;done()},fxreset(){fxTarget().fx={preset:0,amount:100};done()},async addphoto(){addPhotos(await pick('image/*',true))}});
@@ -398,6 +399,23 @@ $('#bSize').onclick=()=>{if(!doc)return;sheet('Размер холста',sizeRo
  const go=sc=>{const s=readSize();if(!s)return;const[w,h]=s,k=sc?Math.min(w/doc.w,h/doc.h):1,W=doc.w,H=doc.h;for(const l of doc.layers){l.x=(l.x-W/2)*k+w/2;l.y=(l.y-H/2)*k+h/2;if(l.type==='text'){l.size*=k;l.box*=k}else{l.sx*=k;l.sy*=k;if(sc&&l.isBg){const c=Math.max(w/l.src.width,h/l.src.height);l.sx=l.sy=c}}}doc.w=w;doc.h=h;closeModal();disp.clear();done();fit()};
  $('#rScale').onclick=()=>go(true);$('#rCrop').onclick=()=>go(false)};
 
+// ---------- цвет по коду ----------
+const getC=k=>k[0]==='#'?set[k.slice(1)]:k[0]==='@'?doc.bg[k.slice(1)]:cur()[k];
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rgbHex=a=>'#'+a.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
+function rgbCmyk(a){const[r,g,b]=a.map(v=>v/255),k=1-Math.max(r,g,b);return(k===1?[0,0,0,1]:[(1-r-k)/(1-k),(1-g-k)/(1-k),(1-b-k)/(1-k),k]).map(v=>Math.round(v*100))}
+const cmykRgb=([c,m,y,k])=>[c,m,y].map(v=>255*(1-v/100)*(1-k/100));
+function parseHex(t){t=t.trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(t))t=[...t].map(c=>c+c).join('');return/^[0-9a-f]{6}$/i.test(t)?'#'+t.toLowerCase():null}
+function codeSheet(k){
+ let c=getC(k).toLowerCase();const fld=(g,i,t,max)=>`<label>${t}<input class="txt" type="number" inputmode="numeric" min="0" max="${max}" data-g="${g}" data-i="${i}"></label>`;
+ sheet('Цвет по коду',`<div class="cprev"></div><h3>RGB, от 0 до 255</h3><div class="codes">${['R','G','B'].map((t,i)=>fld('rgb',i,t,255)).join('')}</div><h3>CMYK, в процентах</h3><div class="codes">${['C','M','Y','K'].map((t,i)=>fld('cmyk',i,t,100)).join('')}</div><h3>HEX</h3><input class="txt" id="cHex" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="7" aria-label="HEX"><button class="primary wide" id="cOk">Применить и добавить в образцы</button><button class="wide" id="cDel">Убрать из образцов</button><p class="hint">CMYK пересчитывается в экранный цвет. На печати оттенок может немного отличаться.</p>`);
+ const q=g=>[...modal.querySelectorAll(`[data-g="${g}"]`)],fill=skip=>{if(skip!=='rgb')q('rgb').forEach((e,i)=>e.value=hexRgb(c)[i]);if(skip!=='cmyk')q('cmyk').forEach((e,i)=>e.value=rgbCmyk(hexRgb(c))[i]);if(skip!=='hex')$('#cHex').value=c.toUpperCase();modal.querySelector('.cprev').style.background=c;$('#cDel').hidden=!recent.includes(c)};
+ const num=e=>clamp(parseFloat(String(e.value).replace(',','.'))||0,0,+e.max);
+ for(const g of ['rgb','cmyk'])q(g).forEach(e=>{e.onfocus=()=>e.select();e.oninput=()=>{const v=q(g).map(num);c=rgbHex(g==='rgb'?v:cmykRgb(v));fill(g)};e.onchange=()=>{e.value=Math.round(num(e))}});
+ $('#cHex').oninput=e=>{const h=parseHex(e.target.value);if(h){c=h;fill('hex')}};
+ $('#cOk').onclick=()=>{if(!parseHex($('#cHex').value)){toast('HEX — это 6 знаков, например D9302F');return}setC(k,c);remember(c);commit();closeModal();panel()};
+ $('#cDel').onclick=()=>{recent=recent.filter(x=>x!==c);try{localStorage.recent=JSON.stringify(recent)}catch(x){}$('#cDel').hidden=true;panel();toast('Образец убран')};
+ fill()}
+
 // ---------- экспорт ----------
 async function pdf(c){const j=new Uint8Array(await(await toBlob(c,'image/jpeg',.95)).arrayBuffer()),e=new TextEncoder(),W=(doc.w*72/doc.dpi).toFixed(2),H=(doc.h*72/doc.dpi).toFixed(2),s=`q ${W} 0 0 ${H} 0 0 cm /I Do Q`,parts=[],off=[];let n=0;const add=x=>{const b=typeof x==='string'?e.encode(x):x;parts.push(b);n+=b.length},ob=(i,x)=>{off[i]=n;add(`${i} 0 obj\n${x}\nendobj\n`)};
  add('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');ob(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>`);ob(4,`<</Length ${s.length}>>stream\n${s}\nendstream`);
@@ -415,7 +433,7 @@ async function save(){if(!doc)return;if(document.activeElement)document.activeEl
 $('#bSave').onclick=()=>{if(!doc)return;endDrop();panel();save()};
 
 // ---------- запуск ----------
-function vh(){const v=window.visualViewport,kb=v&&window.innerHeight-v.height>140;document.body.classList.toggle('kb',!!kb);document.documentElement.style.setProperty('--vh',kb?v.height+'px':'100dvh');if(kb)window.scrollTo(0,0);draw()}
+function vh(){const v=window.visualViewport,kb=v&&window.innerHeight-v.height>140;document.body.classList.toggle('kb',!!kb);document.documentElement.style.setProperty('--vh',kb?v.height+'px':'100dvh');if(kb){window.scrollTo(0,0);const f=document.activeElement;if(f&&f.closest('.sheet'))f.scrollIntoView({block:'center'})}draw()}
 if(window.visualViewport)visualViewport.addEventListener('resize',vh);
 new ResizeObserver(()=>{if(doc&&V.fit)fit();draw()}).observe($('#stage'));
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!doc||!modal.hidden)return;if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.key==='Delete'||e.key==='Backspace')&&cur()){e.preventDefault();acts.del('',document.body)}});

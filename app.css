@@ -43,6 +43,11 @@ textarea{width:100%;min-height:76px;background:var(--card);border:1px solid var(
 .pick{position:relative;width:44px;height:36px;border-radius:10px;overflow:hidden;border:2px solid #888;display:block}
 .pick input{position:absolute;inset:-12px;width:80px;height:70px;border:0;padding:0}
 .pip{min-height:36px;width:44px;padding:0;display:grid;place-items:center}
+.code{font-size:13px}
+.codes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.codes label{font-size:13px;color:var(--dim)}
+.codes input{color:var(--tx);margin-top:4px}
+.cprev{height:56px;border-radius:12px;border:2px solid #888}
 .lbl{font-size:13px;color:var(--dim);min-width:70px}
 .fx{width:72px;min-height:0;padding:4px;font-size:11px;background:none}
 .fx canvas{width:62px;height:62px;border-radius:8px;display:block;margin:0 auto 4px;background:#333}
@@ -54,7 +59,7 @@ textarea{width:100%;min-height:76px;background:var(--card);border:1px solid var(
 .layer .nm span{overflow:hidden;text-overflow:ellipsis}
 .layer canvas{width:36px;height:36px;border-radius:6px;background:#666;flex:none}
 .off{opacity:.4}
-#modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#modal{position:fixed;top:0;left:0;right:0;height:var(--vh);background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet{background:var(--bar);width:100%;max-width:560px;max-height:calc(var(--vh) - env(safe-area-inset-top) - 16px);overflow-y:auto;border-radius:18px 18px 0 0;padding:16px calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 .sheet>*+*{margin-top:12px}
 .sheet h2{font-size:20px;margin:0;text-wrap:balance}.sheet h3{font-size:15px;margin:18px 0 0}
