@@ -7,7 +7,7 @@ const P={menu:'M4 7h16M4 12h16M4 17h16',undo:'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 1
  move:'M5 3l6 17 2.5-7L20 10.500z',text:'M5 6V4h14v2M12 4v16M9 20h6',photo:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9h.01',brush:'M14 4l6 6-9 9-6 1 1-6zM12 6l6 6',
  erase:'M8 20l-5-5L14 4l7 7-9 9zM8 20h12M8.500 9.500l7 7',bg:'M4 4h16v16H4zM4 14 14 4M4 20 20 4M10 20 20 10',fx:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4h4V5zM6 15v4h4v-4z',layers:'m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
  eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',unlock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 7-2.500',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
- left:'M4 6h16M4 12h10M4 18h13',center:'M4 6h16M7 12h10M5 18h14',right:'M4 6h16M10 12h10M7 18h13',close:'M6 6l12 12M18 6 6 18',copy:'M8 8h12v12H8zM16 8V4H4v12h4'};
+ drop:'M13 6l5 5M14.500 4.500a2.800 2.800 0 0 1 4 0l1 1a2.800 2.800 0 0 1 0 4L17 12l-5-5zM13 8l-8 8-1 4 4-1 8-8',left:'M4 6h16M4 12h10M4 18h13',center:'M4 6h16M7 12h10M5 18h14',right:'M4 6h16M10 12h10M7 18h13',close:'M6 6l12 12M18 6 6 18',copy:'M8 8h12v12H8zM16 8V4H4v12h4'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 let tt; function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms)}
 function mk(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
@@ -27,7 +27,7 @@ function textLayer(){const s=Math.round(Math.min(doc.w,doc.h)/12);return{id:uid(
 let hist=[],hi=0,last=null;
 const copyL=l=>l.type==='img'?{...l,fx:{...l.fx}}:{...l};
 const snap=()=>({w:doc.w,h:doc.h,dpi:doc.dpi,bg:{...doc.bg},layers:doc.layers.map(copyL)});
-function restore(s){Object.assign(doc,{w:s.w,h:s.h,dpi:s.dpi,bg:{...s.bg},layers:s.layers.map(copyL)});last=snap();if(!cur())sel=null}
+function restore(s){endDrop();Object.assign(doc,{w:s.w,h:s.h,dpi:s.dpi,bg:{...s.bg},layers:s.layers.map(copyL)});last=snap();if(!cur())sel=null}
 const same=(a,b)=>a.layers.length===b.layers.length&&a.layers.every((l,i)=>l.src===b.layers[i].src)&&JSON.stringify(a,(k,v)=>k==='src'?0:v)===JSON.stringify(b,(k,v)=>k==='src'?0:v);
 function commit(patch){
  const a=last,b=snap(),ch=!same(a,b); if(!ch&&!patch)return;
@@ -140,7 +140,7 @@ function paint(){
  g.fillStyle=checker;g.fillRect(0,0,W,H);g.setTransform(s,0,0,s,V.x*DPR,V.y*DPR);bgFill(g);let curD=null;for(const l of doc.layers){const q=glide(l,dt);if(l.id===sel)curD=q;drawLayer(g,q,s,false)}g.restore();
  g.setTransform(DPR,0,0,DPR,0,0);
  if(guides.length){g.strokeStyle='#ff3b8d';g.lineWidth=1;g.beginPath();for(const d of guides){if(d==='x'){const x=V.x+doc.w*V.s/2;g.moveTo(x,V.y);g.lineTo(x,V.y+doc.h*V.s)}else{const y=V.y+doc.h*V.s/2;g.moveTo(V.x,y);g.lineTo(V.x+doc.w*V.s,y)}}g.stroke()}
- const l=curD;if(l&&l.vis&&!drawTool()&&tool!=='bg'){const H=handles(l);g.lineWidth=1.5;
+ if(drop)drawLoupe(g);const l=curD;if(!drop&&l&&l.vis&&!drawTool()&&tool!=='bg'){const H=handles(l);g.lineWidth=1.5;
   g.strokeStyle='#000';g.setLineDash([]);const path=()=>{g.beginPath();H.box.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.stroke()};path();g.strokeStyle='#fff';g.setLineDash([5,4]);path();g.setLineDash([]);
   if(!l.lock)for(const k of ['scale','rot','side'])if(H[k]){const p=H[k];g.fillStyle=k==='scale'?'#d9302f':k==='rot'?'#2b7de0':'#e0a52b';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,9,0,7);g.fill();g.stroke()}}
  $('#bZoom').textContent=Math.round(V.s*100)+'%'}
@@ -154,6 +154,18 @@ function handles(l){const[w,h]=dims(l),M=matrix(l),f=(x,y)=>{const q=M.transform
  const sw=Math.hypot(box[1].x-box[0].x,box[1].y-box[0].y),sh=Math.hypot(box[2].x-box[1].x,box[2].y-box[1].y);r.small=Math.min(sw,sh)<90;
  if(l.type==='text'&&sh>=56)r.side=out({x:(box[1].x+box[2].x)/2,y:(box[1].y+box[2].y)/2},c,14);return r}
 
+// ---------- пипетка ----------
+let drop=null;
+function startDrop(k){const c=flatten(Math.min(.9999,1600/Math.max(doc.w,doc.h))),g=c.getContext('2d');drop={k,tool,sel,w:c.width,h:c.height,c,d:g.getImageData(0,0,c.width,c.height).data,p:null,color:null};toast('Нажми на нужный цвет или веди пальцем по картинке',3500)}
+function endDrop(){if(drop){free(drop.c);drop=null;draw()}}
+function dropAt(p){const q=toDoc(p),x=Math.floor(q.x/doc.w*drop.w),y=Math.floor(q.y/doc.h*drop.h);drop.p=p;drop.px=[x,y];drop.color=null;
+ if(x>=0&&y>=0&&x<drop.w&&y<drop.h){const i=(y*drop.w+x)*4,d=drop.d;if(d[i+3]>127)drop.color='#'+[d[i],d[i+1],d[i+2]].map(v=>v.toString(16).padStart(2,'0')).join('')}draw()}
+function takeDrop(){const{k,color:c}=drop;if(!c){drop.p=null;toast('Здесь нет цвета, попробуй в другом месте');draw();return}endDrop();setC(k,c);remember(c);commit();panel();toast('Цвет '+c.toUpperCase()+' взят')}
+function drawLoupe(g){const{p,c,px,color}=drop;if(!p)return;const R=46,W=view.clientWidth,x=clamp(p.x,R+6,W-R-6);let y=p.y-R-44;if(y<R+6)y=p.y+R+44;
+ g.save();g.beginPath();g.arc(x,y,R,0,7);g.fillStyle='#777';g.fill();g.save();g.clip();g.imageSmoothingEnabled=false;const n=11,z=2*R/n;g.drawImage(c,x-R-(px[0]-5)*z,y-R-(px[1]-5)*z,c.width*z,c.height*z);g.restore();
+ g.lineWidth=9;g.strokeStyle=color||'#777';g.stroke();g.beginPath();g.arc(x,y,R+5,0,7);g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.strokeRect(x-z/2,y-z/2,z,z);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x-z/2-1.5,y-z/2-1.5,z+3,z+3);
+ g.beginPath();g.arc(p.x,p.y,4,0,7);g.fillStyle=color||'#777';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.restore()}
+
 // ---------- касания ----------
 const drawTool=()=>tool==='brush'||tool==='erase';
 const ptrs=new Map();let drag=null,pinch=null,prevSel=null;
@@ -163,7 +175,7 @@ const inBox=(l,p,px)=>{const[w,h]=dims(l),q=toLocal(l,p),m=px/V.s/Math.abs(l.sx)
 const under=p=>[...doc.layers].reverse().find(l=>l.vis&&l.lock&&inBox(l,p,0));
 const free1=l=>l&&l.vis&&!l.lock;
 // какой слой крутить двумя пальцами: выбранный, если пальцы рядом с ним, иначе тот, что под пальцами
-function pinchTarget(a,b,m){if(drawTool())return null;
+function pinchTarget(a,b,m){if(drawTool()||drop)return null;
  if(drag&&drag.k==='move'&&drag.moved)return drag.l;
  const prev=doc.layers.find(l=>l.id===prevSel),A=toDoc(a),B=toDoc(b),M=toDoc(m);
  if(free1(prev)&&[A,B,M].some(p=>inBox(prev,p,50)))return prev;
@@ -187,7 +199,7 @@ view.addEventListener('pointerdown',e=>{
   pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,m,s:V.s,x:V.x,y:V.y,a:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,turn:0};
   if(l){pinch.l=l;pinch.o=copyL(l);moving=true;if(sel!==l.id){sel=l.id;if(tool==='text'&&l.type!=='text'||tool==='fx'&&l.type==='text')tool='move';panel()}}
   return}
- if(ptrs.size>2||pinch)return;prevSel=sel;const d=toDoc(p);
+ if(ptrs.size>2||pinch)return;if(drop){$('#toast').classList.remove('show');drag={k:'drop'};dropAt(p);return}prevSel=sel;const d=toDoc(p);
  if(tool==='brush'){if(set.shape==='fill'){drag={k:'tap',f:()=>bucket(d)};return}const l=paintLayer();op={kind:'paint',id:l.id,shape:set.shape,fill:set.fill,color:set.color,size:set.size,alpha:set.alpha/100,pts:[d]};drag={k:'op'};draw();return}
  if(tool==='erase'){const l=eraseTarget();if(!l)return;if(set.emode==='wand'){drag={k:'tap',f:()=>wand(l,d)};return}op={kind:'erase',id:l.id,shape:'free',color:'#000',size:set.esize,alpha:1,pts:[d]};drag={k:'op'};draw();return}
  const l=cur();
@@ -207,6 +219,7 @@ view.addEventListener('pointermove',e=>{
    l.rot=rot;l.x=p1.x+dx*c-dy*n;l.y=p1.y+dx*n+dy*c;snapMid(l);draw();return}
   const s=clamp(pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,.02,20);V.x=m.x-(pinch.m.x-pinch.x)*s/pinch.s;V.y=m.y-(pinch.m.y-pinch.y)*s/pinch.s;V.s=s;V.fit=false;draw();return}
  if(!drag)return;const d=toDoc(p),l=drag.l,o=drag.o;
+ if(drag.k==='drop'){if(drop)dropAt(p);return}
  if(drag.k==='op'){if(op.shape==='free')for(const q of (e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]))op.pts.push(toDoc(pos(q)));else op.pts[1]=d}
  else if(drag.k==='move'){if(!drag.moved){if(near(p,drag.at,4))return;drag.moved=true}l.x=o.x+d.x-drag.p.x;l.y=o.y+d.y-drag.p.y;snapMid(l)}
  else if(drag.k==='scale'){const c=toScr(o),k=Math.max(.02,Math.hypot(p.x-c.x,p.y-c.y)/drag.d);scaleTo(l,o,k)}
@@ -215,12 +228,13 @@ view.addEventListener('pointermove',e=>{
  else if(drag.k==='pan'){V.x=drag.x+p.x-drag.p.x;V.y=drag.y+p.y-drag.p.y;V.fit=false}
  draw()});
 function scaleTo(l,o,k){if(l.type==='text'){const s=clamp(o.size*k,4,4000);l.size=s;if(o.box)l.box=o.box*l.size/o.size}else{l.sx=o.sx*k;l.sy=o.sy*k}}
-function cancelDrag(){if(op){op=null;restore(last);panel()}else if(drag&&drag.l)Object.assign(drag.l,drag.o);drag=null;moving=false;guides=[];draw()}
+function cancelDrag(){if(drop)drop.p=null;if(op){op=null;restore(last);panel()}else if(drag&&drag.l)Object.assign(drag.l,drag.o);drag=null;moving=false;guides=[];draw()}
 function up(e){if(!ptrs.delete(e.pointerId))return;if(pinch){const l=pinch.l;
   if(ptrs.size===1){const p=[...ptrs.values()][0];pinch=null;guides=[];if(l){prevSel=l.id;drag={k:'move',l,o:copyL(l),p:toDoc(p),at:p,tail:true}}else drag=null;draw()}return}
  if(!ptrs.size)moving=false;if(!drag)return;const d=drag;drag=null;guides=[];
  if(e.type==='pointercancel'&&!d.tail){drag=d;cancelDrag();return}
  if(d.l&&d.l.type==='text')d.l.size=Math.round(d.l.size*10)/10;
+ if(d.k==='drop'){if(drop)takeDrop();return}
  if(d.k==='op')commitOp();else if(d.k==='tap')busy(d.f);else if(d.k!=='pan'){const n=last;commit();if(last!==n||d.k!=='move')panel()}draw()}
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 view.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e),s=clamp(V.s*Math.exp(-e.deltaY*.002),.02,20);V.x=p.x-(p.x-V.x)*s/V.s;V.y=p.y-(p.y-V.y)*s/V.s;V.s=s;V.fit=false;draw()},{passive:false});
@@ -285,7 +299,7 @@ async function saveNow(){
  try{await saving}catch(x){dirty=true;console.error(x);toast('Не удалось сохранить в память телефона: возможно, нет места',5000);throw x}finally{saving=null}}
 async function openDoc(id){const r=await db.get('docs',id);if(!r)return false;await saveNow();const layers=[];for(const l of r.layers){if(l.src){const b=l.src;l.src=await loadImg(new Blob([b],{type:'image/png'}),1e9);blobs.set(l.src,b)}if(!r.v&&l.name==='Фото'&&!l.isBg)l.lock=false;layers.push(l)}
  doc={id:r.id,name:r.name,w:r.w,h:r.h,dpi:r.dpi,bg:r.bg,layers};sel=null;tool='move';started(true);return true}
-function started(clean){for(const e of fxc.values())free(e.c);fxc.clear();disp.clear();resetHist();closeModal();V.fit=true;changed();if(clean){clearTimeout(st);dirty=false;try{localStorage.lastDoc=doc.id}catch(x){}}panel();fit()}
+function started(clean){endDrop();for(const e of fxc.values())free(e.c);fxc.clear();disp.clear();resetHist();closeModal();V.fit=true;changed();if(clean){clearTimeout(st);dirty=false;try{localStorage.lastDoc=doc.id}catch(x){}}panel();fit()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow().catch(()=>{})});
 
 // ---------- панели ----------
@@ -294,11 +308,14 @@ const acts={};
 const btn=(a,t,c='',arg='')=>`<button data-a="${a}" data-v="${esc(arg)}" class="${c}">${t}</button>`;
 const seg=(a,v,o)=>`<div class="seg">${o.map(([k,t,al])=>`<button data-a="${a}" data-v="${k}" class="${v===k?'on':''}" ${al?`aria-label="${al}"`:''}>${t}</button>`).join('')}</div>`;
 const sl=(k,t,v,a,b,s=1)=>`<label class="sl"><span>${t}</span><input type="range" data-s="${k}" min="${a}" max="${b}" step="${s}" value="${v}"><input type="number" inputmode="decimal" data-s="${k}" step="${s}" value="${+(+v).toFixed(2)}" aria-label="${t}"></label>`;
-const colors=(k,t,v)=>`<div class="scroll">${t?`<span class="lbl">${t}</span>`:''}<label class="pick"><input type="color" data-c="${k}" value="${v}" aria-label="${t||'Цвет'}"></label>${SW.map(c=>`<button class="sw ${c===v?'on':''}" style="background:${c}" data-a="sw" data-k="${k}" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`;
+let recent=[];try{recent=JSON.parse(localStorage.recent||'[]').filter(c=>/^#[0-9a-f]{6}$/.test(c))}catch(x){}
+function remember(c){c=c.toLowerCase();if(SW.includes(c))return;recent=[c,...recent.filter(x=>x!==c)].slice(0,10);try{localStorage.recent=JSON.stringify(recent)}catch(x){}}
+const colors=(k,t,v)=>`<div class="scroll">${t?`<span class="lbl">${t}</span>`:''}<label class="pick"><input type="color" data-c="${k}" value="${v}" aria-label="${t||'Цвет'}"></label><button class="pip ${drop&&drop.k===k?'on':''}" data-a="drop" data-v="${k}" aria-label="Пипетка">${ic('drop')}</button>${[...recent,...SW].map(c=>`<button class="sw ${c===v?'on':''}" style="background:${c}" data-a="sw" data-k="${k}" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`;
 const fitSize=l=>Math.round(Math.abs(l.sx)*100);
 const common=l=>`<div class="scroll">${btn('dup','Копия')}${btn('center','По центру')}${l.type==='img'?btn('fitin','Вписать')+btn('cover','На весь холст')+btn('flip','Отразить'):''}${btn('lup','Выше')}${btn('ldn','Ниже')}${btn('lock',l.lock?'Открепить':'Закрепить')}${btn('del','Удалить')}</div>`;
 const nameOf=l=>l.type==='text'?(l.text.replace(/\s+/g,' ').trim()||'Пустой текст'):l.name;
 function panel(){
+ if(drop&&(drop.tool!==tool||drop.sel!==sel))endDrop();
  const l=cur(),p=$('#panel');let h='';
  document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===tool));
  if(tool==='move'||tool==='text'){
@@ -338,7 +355,8 @@ Object.assign(acts,{
  font(v){cur().font=set.font=v;done()},async upfont(){addFonts(await pick('',true))},
  async delfont(){const f=fonts.find(x=>x.fam===cur().font);if(!f||!confirm(`Удалить шрифт «${f.name}»? Тексты с ним переключатся на Georgia.`))return;fonts=fonts.filter(x=>x!==f);await db.del('fonts',f.id);for(const l of doc.layers)if(l.font===f.fam)l.font='Georgia';set.font='Georgia';done()},
  kase(v){cur().kase=v;done()},align(v){cur().align=v;done()},tog(v){const l=cur();l[v]=!l[v];done()},
- sw(v,e){setC(e.dataset.k,v);done()},bgkind(v){doc.bg.kind=v;done()},async bgphoto(){const f=await pick('image/*');if(f[0])bgPhoto(f[0])},bgdel(){doc.layers=doc.layers.filter(l=>!l.isBg);done()},
+ drop(v){if(drop&&drop.k===v)endDrop();else{endDrop();startDrop(v)}panel()},
+ sw(v,e){if(drop)endDrop();setC(e.dataset.k,v);done()},bgkind(v){doc.bg.kind=v;done()},async bgphoto(){const f=await pick('image/*');if(f[0])bgPhoto(f[0])},bgdel(){doc.layers=doc.layers.filter(l=>!l.isBg);done()},
  preset(v){const f=fxTarget().fx;f.preset=+v;f.amount=100;done()},fxreset(){fxTarget().fx={preset:0,amount:100};done()},async addphoto(){addPhotos(await pick('image/*',true))}});
 function mv(l,d){const a=doc.layers,i=a.indexOf(l),j=i+d;if(j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,l);done()}
 function sz(f){const l=cur(),k=f(doc.w/l.src.width,doc.h/l.src.height);l.sx=k*Math.sign(l.sx);l.sy=k;l.rot=0;l.x=doc.w/2;l.y=doc.h/2;done()}
@@ -348,7 +366,7 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if
 $('#panel').addEventListener('input',e=>{const t=e.target;if(t.id==='ttext'){cur().text=t.value;draw();return}
  if(t.dataset.c){setC(t.dataset.c,t.value);draw()}
  if(t.dataset.s){const v=parseFloat(String(t.value).replace(',','.'));if(isNaN(v))return;setS(t.dataset.s,v);t.parentNode.querySelectorAll('input').forEach(i=>{if(i!==t)i.value=v});draw()}});
-$('#panel').addEventListener('change',e=>{const t=e.target;if(t.id==='ttext'){commit();return}if(t.dataset.c||t.dataset.s){commit();if(t.dataset.c||t.type==='number'||['stroke','box'].includes(t.dataset.s))panel()}});
+$('#panel').addEventListener('change',e=>{const t=e.target;if(t.id==='ttext'){commit();return}if(t.dataset.c||t.dataset.s){if(t.dataset.c)remember(t.value);commit();if(t.dataset.c||t.type==='number'||['stroke','box'].includes(t.dataset.s))panel()}});
 
 const TOOLS=[['move','Выбор'],['text','Текст'],['photo','Фото'],['brush','Рисовать'],['erase','Стёрка'],['bg','Фон'],['fx','Фильтры'],['layers','Слои']];
 $('#tools').innerHTML=TOOLS.map(([k,t])=>`<button data-t="${k}">${ic(k)}${t}</button>`).join('');
@@ -394,7 +412,7 @@ async function save(){if(!doc)return;if(document.activeElement)document.activeEl
  $('#sName').onchange=e=>{doc.name=e.target.value.trim()||'Сертификат';queueSave();build()};
  $('#sShare').onclick=()=>navigator.share({files:[file]}).catch(x=>{if(x.name!=='AbortError')toast('Не получилось поделиться, попробуй «Скачать файл»')});
  $('#sDown').onclick=()=>{if(outUrl)URL.revokeObjectURL(outUrl);outUrl=URL.createObjectURL(file);const a=document.createElement('a');a.href=outUrl;a.download=file.name;a.click()};build()}
-$('#bSave').onclick=save;
+$('#bSave').onclick=()=>{if(!doc)return;endDrop();panel();save()};
 
 // ---------- запуск ----------
 function vh(){const v=window.visualViewport,kb=v&&window.innerHeight-v.height>140;document.body.classList.toggle('kb',!!kb);document.documentElement.style.setProperty('--vh',kb?v.height+'px':'100dvh');if(kb)window.scrollTo(0,0);draw()}
