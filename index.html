@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Редактор сертификатов</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Сертификаты">
+<meta name="theme-color" content="#17181b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button id="bMenu" aria-label="Меню"></button>
+    <button id="bSize" title="Размер холста"></button>
+    <span class="grow"></span>
+    <button id="bUndo" aria-label="Отменить"></button>
+    <button id="bRedo" aria-label="Повторить"></button>
+    <button id="bSave" class="primary">Сохранить</button>
+  </header>
+  <main id="stage"><canvas id="view"></canvas><button id="bZoom" aria-label="Показать целиком"></button></main>
+  <section id="panel"></section>
+  <nav id="tools"></nav>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+<input id="filePick" type="file" hidden>
+<script src="filters.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
